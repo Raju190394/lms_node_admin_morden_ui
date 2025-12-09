@@ -1,0 +1,140 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  user
+  admin
+  super_admin
+}
+
+enum UserStatus {
+  active
+  inactive
+}
+
+model User {
+  id        Int        @id @default(autoincrement())
+  name      String     @db.VarChar(255)
+  email     String     @unique @db.VarChar(255)
+  avatar    String?    @db.VarChar(255)
+  password  String     @db.VarChar(255)
+  role      UserRole   @default(user)
+  status    UserStatus @default(active)
+  faceData  String?    @db.Text
+  createdAt DateTime   @default(now()) @map("created_at")
+  updatedAt DateTime   @updatedAt @map("updated_at")
+
+  notifications Notification[]
+  attendances   Attendance[]
+  activityLogs  ActivityLog[]
+  @@map("users")
+}
+
+model Attendance {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  date      DateTime @db.Date
+  checkIn   DateTime
+  checkOut  DateTime?
+  location  String   @db.Text
+  photo     String   @db.VarChar(255)
+  status    String   @default("present")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  @@map("attendances")
+  @@index([userId])
+  @@index([date])
+}
+
+model Settings {
+  id          Int      @id @default(autoincrement())
+  appName     String   @db.VarChar(255)
+  supportEmail String   @db.VarChar(255)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("settings")
+}
+
+model Notification {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  title     String   @db.VarChar(255)
+  message   String   @db.Text
+  type      String   @default("info") // info, success, warning, error
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now()) @map("created_at")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+
+  @@index([userId])
+  @@map("notifications")
+}
+
+model Student {
+  id            Int      @id @default(autoincrement())
+  name          String   @db.VarChar(255)
+  fatherName    String   @db.VarChar(255)
+  qualificationId Int?   
+  qualification Qualification? @relation(fields: [qualificationId], references: [id])
+  gender        String   @db.VarChar(50)
+  courses       String   @db.Text
+  mobileNo      String   @db.VarChar(20)
+  photo         String?  @db.VarChar(255)
+  documents     String?  @db.Text
+  address       String   @db.Text
+  totalAmount   Float    @default(0)
+  createdAt     DateTime @default(now()) @map("created_at")
+  updatedAt     DateTime @updatedAt @map("updated_at")
+  deletedAt     DateTime? @map("deleted_at")
+  status        Int      @default(1)
+
+  @@map("students")
+  @@index([qualificationId])
+}
+
+model Qualification {
+  id        Int      @id @default(autoincrement())
+  name      String   @unique @db.VarChar(255)
+  code      String?  @db.VarChar(50)
+  status    String   @default("active")
+  createdAt DateTime @default(now()) @map("created_at")
+  updatedAt DateTime @updatedAt @map("updated_at")
+
+  students  Student[]
+
+  @@map("qualifications")
+}
+
+model ActivityLog {
+  id          Int      @id @default(autoincrement())
+  userId      Int
+  name        String   @db.VarChar(255)
+  role        String   @db.VarChar(50) // user, staff, admin, super_admin
+  action      String   @db.VarChar(50) // LOGIN, LOGOUT, CREATE, UPDATE, DELETE, VIEW, OTHER
+  module      String   @db.VarChar(50)
+  description String?  @db.Text
+  ipAddress   String?  @db.VarChar(45)
+  userAgent   String?  @db.Text
+  createdAt   DateTime @default(now()) @map("created_at")
+
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([action])
+  @@index([module])
+  @@index([createdAt])
+
+  @@map("activity_logs")
+}
